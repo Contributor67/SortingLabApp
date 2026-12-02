@@ -38,62 +38,90 @@ namespace SortingLabApp.Algorithms.Internal
                 for (int i = gap; i < n; i++)
                 {
                     int temp = arr[i];
-                    int tempId = ids[i];
                     int j = i;
+
+                    HashSet<int> BuildProcessed(int curJ)
+                    {
+                        var proc = new HashSet<int>();
+                        if (gap == 1)
+                        {
+                            // На финальном проходе (gap = 1) весь уже пройденный префикс [0..i] кроме текущей позиции — бирюзовый
+                            for (int p = 0; p <= i; p++)
+                            {
+                                if (p != curJ) proc.Add(p);
+                            }
+                            return proc;
+                        }
+
+                        for (int prevI = gap; prevI < i; prevI++)
+                        {
+                            if (prevI % gap == i % gap) continue;
+                            for (int p = prevI; p >= 0; p -= gap) proc.Add(p);
+                        }
+                        for (int k = curJ + gap; k <= i; k += gap) proc.Add(k);
+                        return proc;
+                    }
+
+                    HashSet<int> BuildChainBeacons(int curJ)
+                    {
+                        var beacons = new HashSet<int>();
+                        if (gap == 1)
+                        {
+                            // При gap = 1 подсвечиваем маяком только исходную позицию i, откуда взяли элемент, пока он шагает влево
+                            if (curJ < i) beacons.Add(i);
+                            return beacons;
+                        }
+
+                        for (int k = curJ - gap; k >= 0; k -= gap) beacons.Add(k);
+                        return beacons;
+                    }
 
                     steps.Add(SortStep.CreateSnapshot(
                         stepNum++, arr, ids, i, -1, -1, StepActionType.Assign,
-                        $"Берем элемент на позиции [{i}] со значением {temp}. Будем искать его место в цепочке с шагом {gap}.",
-                        $"Выбор элемента для вставки: arr[{i}] = {temp}", comps, swaps));
+                        $"Берем элемент на позиции [{i}] со значением {temp}. Будем продвигать его влево в цепочке с шагом {gap}.",
+                        $"Выбор элемента для вставки: arr[{i}] = {temp}",
+                        comps, swaps, processed: BuildProcessed(j), beacons: BuildChainBeacons(j)));
 
                     while (j >= gap)
                     {
                         comps++;
                         int compIdx = j - gap;
-                        bool needShift = arr[compIdx] > temp;
+                        bool needSwap = arr[compIdx] > arr[j];
+                        var proc = BuildProcessed(j);
+                        var beacons = BuildChainBeacons(j);
 
-                        string cmpMsg = $"Сравниваем взятый элемент {temp} с числом {arr[compIdx]} на позиции [{compIdx}].";
-                        if (needShift)
+                        string cmpMsg = $"Сравниваем элементы на позициях [{compIdx}] (число {arr[compIdx]}) и [{j}] (число {arr[j]}).";
+                        if (needSwap)
                         {
-                            cmpMsg += $" Так как {arr[compIdx]} > {temp}, сдвигаем {arr[compIdx]} вправо на шаг {gap} (на позицию [{j}]).";
+                            cmpMsg += $" Так как {arr[compIdx]} > {arr[j]}, меняем их местами (продвигаем {arr[j]} влево на шаг {gap}).";
                         }
                         else
                         {
-                            cmpMsg += $" Так как {arr[compIdx]} <= {temp}, место для числа {temp} найдено (позиция [{j}]).";
+                            cmpMsg += $" Так как {arr[compIdx]} <= {arr[j]}, порядок в цепочке верный — место для числа {arr[j]} найдено на позиции [{j}]!";
                         }
 
                         steps.Add(SortStep.CreateSnapshot(
                             stepNum++, arr, ids, compIdx, j, -1, StepActionType.Compare,
                             cmpMsg,
-                            $"Сравнение: arr[{compIdx}] = {arr[compIdx]} с temp = {temp}", comps, swaps));
+                            $"Сравнение: arr[{compIdx}] = {arr[compIdx]} с arr[{j}] = {arr[j]}",
+                            comps, swaps, processed: proc, beacons: beacons));
 
-                        if (!needShift)
+                        if (!needSwap)
                         {
                             break;
                         }
 
                         swaps++;
-                        arr[j] = arr[compIdx];
-                        ids[j] = ids[compIdx];
+                        (arr[j], arr[compIdx]) = (arr[compIdx], arr[j]);
+                        (ids[j], ids[compIdx]) = (ids[compIdx], ids[j]);
 
                         steps.Add(SortStep.CreateSnapshot(
-                            stepNum++, arr, ids, compIdx, j, -1, StepActionType.Assign,
-                            $"Сдвинули {arr[j]} на позицию [{j}], освобождая ячейку для числа {temp}.",
-                            $"Сдвиг: arr[{j}] = arr[{compIdx}] ({arr[j]})", comps, swaps));
+                            stepNum++, arr, ids, compIdx, j, -1, StepActionType.Swap,
+                            $"Переместили {arr[compIdx]} влево на позицию [{compIdx}], а {arr[j]} сдвинули вправо на позицию [{j}].",
+                            $"Сдвиг (обмен с шагом {gap}): arr[{compIdx}] <-> arr[{j}]",
+                            comps, swaps, processed: proc, beacons: beacons));
 
                         j -= gap;
-                    }
-
-                    if (j != i)
-                    {
-                        swaps++;
-                        arr[j] = temp;
-                        ids[j] = tempId;
-
-                        steps.Add(SortStep.CreateSnapshot(
-                            stepNum++, arr, ids, j, -1, -1, StepActionType.Assign,
-                            $"Поместили исходное число {temp} на освободившуюся позицию [{j}].",
-                            $"Вставка: arr[{j}] = {temp}", comps, swaps));
                     }
                 }
             }

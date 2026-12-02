@@ -1,10 +1,12 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using SortingLabApp.Algorithms.External;
 using SortingLabApp.Algorithms.Internal;
 using SortingLabApp.Algorithms.Strings;
 using SortingLabApp.Data;
+using SortingLabApp.Models;
 
 namespace SortingLabApp
 {
@@ -27,7 +29,7 @@ namespace SortingLabApp
         {
             Console.WriteLine("\n--- ТЕСТИРОВАНИЕ ВНУТРЕННИХ СОРТИРОВОК (Задание 1) ---");
 
-            var testCases = new int[][]
+            var testCases = new List<int[]>
             {
                 new int[] { 45, 12, 89, 3, 27, 65, 18, 92, 5, 33 },
                 new int[] { 10, 9, 8, 7, 6, 5, 4, 3, 2, 1 }, // обратный порядок
@@ -37,37 +39,52 @@ namespace SortingLabApp
                 new int[] { 99, 1 }                           // 2 элемента
             };
 
+            var rng = new Random(12345);
+            for (int r = 0; r < 15; r++)
+            {
+                int len = rng.Next(5, 45);
+                var arr = new int[len];
+                for (int k = 0; k < len; k++) arr[k] = rng.Next(1, 100);
+                testCases.Add(arr);
+            }
+
             foreach (var test in testCases)
             {
                 var expected = (int[])test.Clone();
                 Array.Sort(expected);
 
-                // 1. CombSort
-                var combSteps = CombSort.GenerateSteps(test);
-                var combFinal = combSteps.Last().ArrayState;
-                AssertEqual(expected, combFinal, "CombSort");
-                AssertTrue(combSteps.All(s => !string.IsNullOrEmpty(s.Explanation)), "CombSort: пояснения присутствуют");
-
-                // 2. ShellSort
-                var shellSteps = ShellSort.GenerateSteps(test);
-                var shellFinal = shellSteps.Last().ArrayState;
-                AssertEqual(expected, shellFinal, "ShellSort");
-                AssertTrue(shellSteps.All(s => !string.IsNullOrEmpty(s.Explanation)), "ShellSort: пояснения присутствуют");
-
-                // 3. QuickSort
-                var quickSteps = QuickSort.GenerateSteps(test);
-                var quickFinal = quickSteps.Last().ArrayState;
-                AssertEqual(expected, quickFinal, "QuickSort");
-                AssertTrue(quickSteps.All(s => !string.IsNullOrEmpty(s.Explanation)), "QuickSort: пояснения присутствуют");
-
-                // 4. TimSort
-                var timSteps = TimSort.GenerateSteps(test);
-                var timFinal = timSteps.Last().ArrayState;
-                AssertEqual(expected, timFinal, "TimSort");
-                AssertTrue(timSteps.All(s => !string.IsNullOrEmpty(s.Explanation)), "TimSort: пояснения присутствуют");
+                ValidateInternalSteps("CombSort", test, expected, CombSort.GenerateSteps(test));
+                ValidateInternalSteps("ShellSort", test, expected, ShellSort.GenerateSteps(test));
+                ValidateInternalSteps("QuickSort", test, expected, QuickSort.GenerateSteps(test));
+                ValidateInternalSteps("TimSort", test, expected, TimSort.GenerateSteps(test));
             }
 
-            Console.WriteLine("[OK] CombSort, ShellSort, QuickSort, TimSort работают корректно на всех тестах.");
+            Console.WriteLine("[OK] CombSort, ShellSort, QuickSort, TimSort: сортировка и инвариант ElementIds (без наслоения) проверены.");
+        }
+
+        private static void ValidateInternalSteps(string name, int[] original, int[] expected, List<SortStep> steps)
+        {
+            AssertTrue(steps.Count > 0, $"{name}: шаги не пустые");
+            var final = steps.Last().ArrayState;
+            AssertEqual(expected, final, name);
+            AssertTrue(steps.All(s => !string.IsNullOrEmpty(s.Explanation)), $"{name}: пояснения присутствуют");
+
+            int n = original.Length;
+            foreach (var step in steps)
+            {
+                AssertTrue(step.ElementIds.Length == n, $"{name} шаг {step.StepNumber}: длина ElementIds == {n}");
+                var idSet = new HashSet<int>(step.ElementIds);
+                AssertTrue(idSet.Count == n && idSet.Min() == 0 && idSet.Max() == n - 1,
+                    $"{name} шаг {step.StepNumber}: ElementIds должен быть строгой перестановкой 0..{n - 1} (иначе столбцы наслаиваются)");
+
+                // Проверяем, что каждый ElementId по-прежнему несет свое исходное значение!
+                for (int slot = 0; slot < n; slot++)
+                {
+                    int id = step.ElementIds[slot];
+                    AssertTrue(step.ArrayState[slot] == original[id],
+                        $"{name} шаг {step.StepNumber}: рассинхрон значения на слоте {slot} (id={id}, ожидалось {original[id]}, получено {step.ArrayState[slot]})");
+                }
+            }
         }
 
         private static void TestExternalSorting()
@@ -84,9 +101,11 @@ namespace SortingLabApp
                     countries, "Все континенты", "Население", true, ExternalSortMethod.DirectMerge, testDir);
                 var directFinal = directSteps.Last().File0Records;
                 AssertTrue(directFinal.Count == countries.Count, "Прямое слияние: сохранение количества записей");
+                AssertTrue(directSteps.Any(s => s.AnimateArenaEntry && s.WinnerCountry == null),
+                    "Прямое слияние: присутствует промежуточный шаг выхода на арену после распределения");
                 for (int i = 0; i < directFinal.Count - 1; i++)
                 {
-                    AssertTrue(directFinal[i].Population <= directFinal[i + 1].Population, 
+                    AssertTrue(directFinal[i].Population <= directFinal[i + 1].Population,
                         $"Прямое слияние: порядок населения ({directFinal[i].Population} <= {directFinal[i + 1].Population})");
                 }
 
@@ -96,13 +115,40 @@ namespace SortingLabApp
                 var natFinal = natSteps.Last().File0Records;
                 var europeCount = countries.Count(c => c.Continent == "Европа");
                 AssertTrue(natFinal.Count == europeCount, "Естественное слияние: фильтрация по континенту корректна");
+                AssertTrue(natSteps.Any(s => s.AnimateArenaEntry && s.WinnerCountry == null),
+                    "Естественное слияние: присутствует промежуточный шаг выхода на арену");
                 for (int i = 0; i < natFinal.Count - 1; i++)
                 {
-                    AssertTrue(natFinal[i].Area >= natFinal[i + 1].Area, 
+                    AssertTrue(natFinal[i].Area >= natFinal[i + 1].Area,
                         $"Естественное слияние: порядок площади по убыванию ({natFinal[i].Area} >= {natFinal[i + 1].Area})");
                 }
 
-                Console.WriteLine("[OK] Внешняя сортировка (прямое и естественное слияние файлов) работает безупречно.");
+                // Тест 3: Многопутевое (3-путевое) слияние по населению (по возрастанию) и по названию (по убыванию)
+                var multiSteps = ExternalSortService.ExecuteExternalSort(
+                    countries, "Все континенты", "Население", true, ExternalSortMethod.MultiWayMerge, testDir);
+                var multiFinal = multiSteps.Last().File0Records;
+                AssertTrue(multiFinal.Count == countries.Count, "Многопутевое слияние: сохранение количества записей");
+                AssertTrue(multiSteps.Any(s => s.IsMultiWay && s.File3Items.Count > 0),
+                    "Многопутевое слияние: используется 3-й вспомогательный файл F3");
+                AssertTrue(multiSteps.Any(s => s.AnimateArenaEntry && s.WinnerCountry == null),
+                    "Многопутевое слияние: присутствует промежуточный шаг выхода на арену");
+                for (int i = 0; i < multiFinal.Count - 1; i++)
+                {
+                    AssertTrue(multiFinal[i].Population <= multiFinal[i + 1].Population,
+                        $"Многопутевое слияние: порядок населения ({multiFinal[i].Population} <= {multiFinal[i + 1].Population})");
+                }
+
+                var multiDescSteps = ExternalSortService.ExecuteExternalSort(
+                    InitialCountries.GenerateRandomCountries(40), "Все континенты", "Название", false, ExternalSortMethod.MultiWayMerge, testDir);
+                var multiDescFinal = multiDescSteps.Last().File0Records;
+                AssertTrue(multiDescFinal.Count == 40, "Многопутевое слияние (40 случ.): сохранение количества");
+                for (int i = 0; i < multiDescFinal.Count - 1; i++)
+                {
+                    AssertTrue(string.Compare(multiDescFinal[i].Name, multiDescFinal[i + 1].Name, StringComparison.OrdinalIgnoreCase) >= 0,
+                        $"Многопутевое слияние: порядок названий по убыванию");
+                }
+
+                Console.WriteLine("[OK] Внешняя сортировка (прямое, естественное и многопутевое 3-путевое слияние) работает безупречно.");
             }
             finally
             {
@@ -128,18 +174,35 @@ namespace SortingLabApp
             StringQuickSort.Sort(quickArr);
             AssertEqual(expected, quickArr, "StringQuickSort");
 
-            // 2. MsdRadixSort
+            // 2. MsdRadixSort (English + large)
             var radixArr = (string[])tokens.Clone();
             MsdRadixSort.Sort(radixArr);
             AssertEqual(expected, radixArr, "MsdRadixSort");
 
-            // 3. Частотный анализ
+            string largeEng = TextGenerator.GenerateText(1000);
+            var largeTokens = TextGenerator.Tokenize(largeEng);
+            var largeQuick = (string[])largeTokens.Clone();
+            var largeRadix = (string[])largeTokens.Clone();
+            StringQuickSort.Sort(largeQuick);
+            MsdRadixSort.Sort(largeRadix);
+            AssertEqual(largeQuick, largeRadix, "Large English QuickSort == MsdRadixSort");
+
+            // 3. MsdRadixSort с кириллицей (более 15 слов, проверка ветки R-1)
+            string rusSample = "яблоко арбуз банан вишня груша дыня ежевика земляника инжир киви лимон манго нектарин персик слива черешня абрикос брусника виноград";
+            var rusTokens = TextGenerator.Tokenize(rusSample);
+            var rusExpected = (string[])rusTokens.Clone();
+            Array.Sort(rusExpected, StringComparer.Ordinal);
+            var rusRadix = (string[])rusTokens.Clone();
+            MsdRadixSort.Sort(rusRadix);
+            AssertEqual(rusExpected, rusRadix, "MsdRadixSort (Cyrillic)");
+
+            // 4. Частотный анализ
             var freqs = TextGenerator.CountFrequenciesFromSorted(radixArr);
             AssertTrue(freqs.Count > 0, "Частотный список не пустой");
             var aliceEntry = freqs.FirstOrDefault(f => f.Word == "alice");
             AssertTrue(aliceEntry != null && aliceEntry.Count == 3, $"Слово 'alice' встретилось 3 раза (факт: {aliceEntry?.Count})");
 
-            Console.WriteLine("[OK] StringQuickSort, MsdRadixSort и частотный анализ работают с высокой точностью.");
+            Console.WriteLine("[OK] StringQuickSort, MsdRadixSort (ASCII + кириллица) и частотный анализ работают с высокой точностью.");
         }
 
         private static void AssertEqual<T>(T[] expected, T[] actual, string name)

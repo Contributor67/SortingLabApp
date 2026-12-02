@@ -16,10 +16,13 @@
     <Color x:Key="AccentPressedColor">#1E40AF</Color>
     
     <!-- Цвета для визуализации сортировок (сочные и четкие на белом фоне) -->
-    <Color x:Key="BarDefaultColor">#0284C7</Color>      <!-- Голубой/синий: обычный элемент -->
-    <Color x:Key="BarComparingColor">#D97706</Color>    <!-- Янтарный: сравнение -->
+    <Color x:Key="BarDefaultColor">#1D4ED8</Color>      <!-- Насыщенный синий: активный элемент -->
+    <Color x:Key="BarProcessedColor">#06B6D4</Color>    <!-- Бирюзовый: пройден в итерации -->
+    <Color x:Key="BarBeaconColor">#EC4899</Color>       <!-- Розовый: маяк / указатель -->
+    <Color x:Key="BarComparingColor">#F59E0B</Color>    <!-- Янтарный: сравнение -->
     <Color x:Key="BarSwappingColor">#DC2626</Color>     <!-- Красный: перестановка/перемещение -->
-    <Color x:Key="BarPivotColor">#9333EA</Color>        <!-- Фиолетовый: опорный / шаг -->
+    <Color x:Key="BarPivotColor">#9333EA</Color>        <!-- Фиолетовый: опорный / блок -->
+    <Color x:Key="BarOutsideRangeColor">#CBD5E1</Color> <!-- Светло-серый: вне итерации -->
     <Color x:Key="BarSortedColor">#059669</Color>       <!-- Изумрудный: на месте -->
 
     <!-- Кисти (SolidColorBrush) -->
@@ -36,9 +39,12 @@
     <SolidColorBrush x:Key="AccentPressedBrush" Color="{StaticResource AccentPressedColor}" />
     
     <SolidColorBrush x:Key="BarDefaultBrush" Color="{StaticResource BarDefaultColor}" />
+    <SolidColorBrush x:Key="BarProcessedBrush" Color="{StaticResource BarProcessedColor}" />
+    <SolidColorBrush x:Key="BarBeaconBrush" Color="{StaticResource BarBeaconColor}" />
     <SolidColorBrush x:Key="BarComparingBrush" Color="{StaticResource BarComparingColor}" />
     <SolidColorBrush x:Key="BarSwappingBrush" Color="{StaticResource BarSwappingColor}" />
     <SolidColorBrush x:Key="BarPivotBrush" Color="{StaticResource BarPivotColor}" />
+    <SolidColorBrush x:Key="BarOutsideRangeBrush" Color="{StaticResource BarOutsideRangeColor}" />
     <SolidColorBrush x:Key="BarSortedBrush" Color="{StaticResource BarSortedColor}" />
     
     <SolidColorBrush x:Key="LogBgBrush" Color="#FFFFFF" />

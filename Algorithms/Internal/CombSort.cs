@@ -35,12 +35,16 @@ namespace SortingLabApp.Algorithms.Internal
                 gap = (int)(gap / shrinkFactor);
                 if (gap < 1) gap = 1;
 
+                var outside = gap * 2 > n
+                    ? Enumerable.Range(n - gap, 2 * gap - n)
+                    : Enumerable.Empty<int>();
+
                 steps.Add(SortStep.CreateSnapshot(
                     stepNum++, arr, ids, -1, -1, -1, StepActionType.Gap,
                     gap > 1 
                         ? $"Устанавливаем шаг расчески (интервал) gap = {gap}. Будем сравнивать элементы, стоящие через {gap} позиций друг от друга."
                         : "Шаг расчески стал равен 1! Теперь алгоритм работает как пузырек, но массив уже почти отсортирован.",
-                    $"Установка интервала gap = {gap}", comps, swaps));
+                    $"Установка интервала gap = {gap}", comps, swaps, outside: outside));
 
                 swapped = false;
 
@@ -48,6 +52,12 @@ namespace SortingLabApp.Algorithms.Internal
                 {
                     int j = i + gap;
                     comps++;
+                    var processed = new HashSet<int>();
+                    for (int k = 0; k < i; k++)
+                    {
+                        processed.Add(k);
+                        processed.Add(k + gap);
+                    }
 
                     bool needSwap = arr[i] > arr[j];
                     string cmpExp = $"Сравниваем элементы на позициях [{i}] (число {arr[i]}) и [{j}] (число {arr[j]}).";
@@ -63,7 +73,8 @@ namespace SortingLabApp.Algorithms.Internal
                     steps.Add(SortStep.CreateSnapshot(
                         stepNum++, arr, ids, i, j, -1, StepActionType.Compare,
                         cmpExp,
-                        $"Сравнение: arr[{i}] = {arr[i]} с arr[{j}] = {arr[j]}", comps, swaps));
+                        $"Сравнение: arr[{i}] = {arr[i]} с arr[{j}] = {arr[j]}",
+                        comps, swaps, processed: processed, outside: outside));
 
                     if (needSwap)
                     {
@@ -75,7 +86,8 @@ namespace SortingLabApp.Algorithms.Internal
                         steps.Add(SortStep.CreateSnapshot(
                             stepNum++, arr, ids, i, j, -1, StepActionType.Swap,
                             $"Поменяли местами: {arr[j]} переместилось вправо на позицию [{j}], а {arr[i]} подвинулось влево на позицию [{i}].",
-                            $"Перестановка: arr[{i}] <-> arr[{j}]", comps, swaps));
+                            $"Перестановка: arr[{i}] <-> arr[{j}]",
+                            comps, swaps, processed: processed, outside: outside));
                     }
                 }
             }

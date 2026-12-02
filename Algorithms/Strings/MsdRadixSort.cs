@@ -67,7 +67,7 @@ namespace SortingLabApp.Algorithms.Strings
             }
 
             // Рекурсивная сортировка для каждой непустой корзины следующего разряда (d + 1)
-            for (int r = 0; r < R; r++)
+            for (int r = 0; r < R - 1; r++)
             {
                 int bucketLow = low + count[r];
                 int bucketHigh = low + count[r + 1] - 1;
@@ -75,6 +75,14 @@ namespace SortingLabApp.Algorithms.Strings
                 {
                     SortInternal(a, bucketLow, bucketHigh, d + 1, aux);
                 }
+            }
+
+            // Для не-ASCII символов (кириллица и т.д., попавших в корзину R - 1) выполняем досортировку с разряда d
+            int overflowLow = low + count[R - 1];
+            int overflowHigh = low + count[R] - 1;
+            if (overflowLow < overflowHigh)
+            {
+                InsertionSort(a, overflowLow, overflowHigh, d);
             }
         }
 

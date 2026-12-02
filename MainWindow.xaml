@@ -160,28 +160,40 @@
                                 </Border>
 
                                 <!-- Легенда цветов -->
-                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
-                                    <StackPanel Orientation="Horizontal" Margin="0,0,12,0">
+                                <WrapPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="12,2,0,0">
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,10,2">
                                         <Rectangle Width="12" Height="12" RadiusX="2" RadiusY="2" Fill="{DynamicResource BarDefaultBrush}" Margin="0,0,4,0"/>
                                         <TextBlock Text="Обычный" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}"/>
                                     </StackPanel>
-                                    <StackPanel Orientation="Horizontal" Margin="0,0,12,0">
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,10,2">
+                                        <Rectangle Width="12" Height="12" RadiusX="2" RadiusY="2" Fill="{DynamicResource BarProcessedBrush}" Margin="0,0,4,0"/>
+                                        <TextBlock Text="Пройден в итерации" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,10,2">
+                                        <Rectangle Width="12" Height="12" RadiusX="2" RadiusY="2" Fill="{DynamicResource BarBeaconBrush}" Margin="0,0,4,0"/>
+                                        <TextBlock Text="Маяк (указатель)" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,10,2">
                                         <Rectangle Width="12" Height="12" RadiusX="2" RadiusY="2" Fill="{DynamicResource BarComparingBrush}" Margin="0,0,4,0"/>
                                         <TextBlock Text="Сравнение" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}"/>
                                     </StackPanel>
-                                    <StackPanel Orientation="Horizontal" Margin="0,0,12,0">
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,10,2">
                                         <Rectangle Width="12" Height="12" RadiusX="2" RadiusY="2" Fill="{DynamicResource BarSwappingBrush}" Margin="0,0,4,0"/>
                                         <TextBlock Text="Перемещение" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}"/>
                                     </StackPanel>
-                                    <StackPanel Orientation="Horizontal" Margin="0,0,12,0">
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,10,2">
                                         <Rectangle Width="12" Height="12" RadiusX="2" RadiusY="2" Fill="{DynamicResource BarPivotBrush}" Margin="0,0,4,0"/>
                                         <TextBlock Text="Опорный/Блок" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}"/>
                                     </StackPanel>
-                                    <StackPanel Orientation="Horizontal">
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,10,2">
+                                        <Rectangle Width="12" Height="12" RadiusX="2" RadiusY="2" Fill="{DynamicResource BarOutsideRangeBrush}" Margin="0,0,4,0"/>
+                                        <TextBlock Text="Вне итерации" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,2">
                                         <Rectangle Width="12" Height="12" RadiusX="2" RadiusY="2" Fill="{DynamicResource BarSortedBrush}" Margin="0,0,4,0"/>
                                         <TextBlock Text="На месте" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}"/>
                                     </StackPanel>
-                                </StackPanel>
+                                </WrapPanel>
                             </WrapPanel>
 
                             <!-- Контейнер для плавной анимации перемещения элементов -->
@@ -264,9 +276,10 @@
                             <!-- Метод слияния -->
                             <StackPanel Margin="0,0,14,0" VerticalAlignment="Center">
                                 <TextBlock Text="Метод внешней сортировки:" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,3"/>
-                                <ComboBox x:Name="CbExternalMethod" Width="200" SelectionChanged="ExternalParameters_Changed">
+                                <ComboBox x:Name="CbExternalMethod" Width="230" SelectionChanged="ExternalParameters_Changed">
                                     <ComboBoxItem Content="Прямое слияние (Direct Merge)" IsSelected="True"/>
                                     <ComboBoxItem Content="Естественное слияние (Natural Merge)"/>
+                                    <ComboBoxItem Content="Многопутевое слияние (3-путевое)"/>
                                 </ComboBox>
                             </StackPanel>
 
@@ -380,12 +393,16 @@
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="Auto"/>
                                     <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition x:Name="GridColArenaF3" Width="0"/>
                                 </Grid.ColumnDefinitions>
 
                                 <!-- Карточка претендента из F1 -->
                                 <Border x:Name="CardArenaF1" Grid.Column="0" Background="{DynamicResource CardBgBrush}" 
                                         BorderBrush="{DynamicResource BarComparingBrush}" BorderThickness="2" 
-                                        CornerRadius="8" Padding="12,8" Margin="0,0,10,0">
+                                        CornerRadius="8" Padding="12,8" Margin="0,0,10,0" RenderTransformOrigin="0.5,0.5">
+                                    <Border.RenderTransform>
+                                        <TranslateTransform x:Name="TransArenaF1" X="0" Y="0"/>
+                                    </Border.RenderTransform>
                                     <Grid>
                                         <Grid.RowDefinitions>
                                             <RowDefinition Height="Auto"/>
@@ -395,7 +412,7 @@
                                             <Border Background="{DynamicResource BarComparingBrush}" CornerRadius="4" Padding="6,2" Margin="0,0,8,0">
                                                 <TextBlock Text="Файл F1" FontWeight="Bold" FontSize="11" Foreground="#0F172A"/>
                                             </Border>
-                                            <TextBlock x:Name="TbArenaCountry1" Text="Ожидание..." FontWeight="Bold" FontSize="14" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                            <TextBlock x:Name="TbArenaCountry1" Text="Ожидание..." FontWeight="Bold" FontSize="14" Foreground="{DynamicResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis"/>
                                             <TextBlock x:Name="TbArenaContinent1" Text="" Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Right" FontSize="12"/>
                                         </DockPanel>
                                         <DockPanel Grid.Row="1" Margin="0,6,0,0">
@@ -408,7 +425,10 @@
 
                                 <!-- Центральный блок: Символ дуэли и статус победителя -->
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="6,0">
-                                    <Border x:Name="BadgeVersus" Background="{DynamicResource AccentBrush}" CornerRadius="14" Padding="12,4" HorizontalAlignment="Center">
+                                    <Border x:Name="BadgeVersus" Background="{DynamicResource AccentBrush}" CornerRadius="14" Padding="12,4" HorizontalAlignment="Center" RenderTransformOrigin="0.5,0.5">
+                                        <Border.RenderTransform>
+                                            <ScaleTransform x:Name="ScaleBadgeVersus" ScaleX="1" ScaleY="1"/>
+                                        </Border.RenderTransform>
                                         <TextBlock x:Name="TbArenaSymbol" Text="VS" FontWeight="Bold" FontSize="14" Foreground="White"/>
                                     </Border>
                                     <TextBlock x:Name="TbArenaWinnerNotice" Text="Ожидание выбора" FontWeight="SemiBold" FontSize="11" 
@@ -418,7 +438,10 @@
                                 <!-- Карточка претендента из F2 -->
                                 <Border x:Name="CardArenaF2" Grid.Column="2" Background="{DynamicResource CardBgBrush}" 
                                         BorderBrush="{DynamicResource BarSwappingBrush}" BorderThickness="2" 
-                                        CornerRadius="8" Padding="12,8" Margin="10,0,0,0">
+                                        CornerRadius="8" Padding="12,8" Margin="10,0,0,0" RenderTransformOrigin="0.5,0.5">
+                                    <Border.RenderTransform>
+                                        <TranslateTransform x:Name="TransArenaF2" X="0" Y="0"/>
+                                    </Border.RenderTransform>
                                     <Grid>
                                         <Grid.RowDefinitions>
                                             <RowDefinition Height="Auto"/>
@@ -428,7 +451,7 @@
                                             <Border Background="{DynamicResource BarSwappingBrush}" CornerRadius="4" Padding="6,2" Margin="0,0,8,0">
                                                 <TextBlock Text="Файл F2" FontWeight="Bold" FontSize="11" Foreground="White"/>
                                             </Border>
-                                            <TextBlock x:Name="TbArenaCountry2" Text="Ожидание..." FontWeight="Bold" FontSize="14" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                            <TextBlock x:Name="TbArenaCountry2" Text="Ожидание..." FontWeight="Bold" FontSize="14" Foreground="{DynamicResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis"/>
                                             <TextBlock x:Name="TbArenaContinent2" Text="" Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Right" FontSize="12"/>
                                         </DockPanel>
                                         <DockPanel Grid.Row="1" Margin="0,6,0,0">
@@ -438,16 +461,44 @@
                                         </DockPanel>
                                     </Grid>
                                 </Border>
+
+                                <!-- Карточка претендента из F3 (для многопутевого слияния) -->
+                                <Border x:Name="CardArenaF3" Grid.Column="3" Background="{DynamicResource CardBgBrush}" 
+                                        BorderBrush="{DynamicResource BarPivotBrush}" BorderThickness="2" 
+                                        CornerRadius="8" Padding="12,8" Margin="10,0,0,0" Visibility="Collapsed" RenderTransformOrigin="0.5,0.5">
+                                    <Border.RenderTransform>
+                                        <TranslateTransform x:Name="TransArenaF3" X="0" Y="0"/>
+                                    </Border.RenderTransform>
+                                    <Grid>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                        </Grid.RowDefinitions>
+                                        <DockPanel Grid.Row="0">
+                                            <Border Background="{DynamicResource BarPivotBrush}" CornerRadius="4" Padding="6,2" Margin="0,0,8,0">
+                                                <TextBlock Text="Файл F3" FontWeight="Bold" FontSize="11" Foreground="White"/>
+                                            </Border>
+                                            <TextBlock x:Name="TbArenaCountry3" Text="Ожидание..." FontWeight="Bold" FontSize="14" Foreground="{DynamicResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock x:Name="TbArenaContinent3" Text="" Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Right" FontSize="12"/>
+                                        </DockPanel>
+                                        <DockPanel Grid.Row="1" Margin="0,6,0,0">
+                                            <TextBlock x:Name="TbArenaCapital3" Text="" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11"/>
+                                            <TextBlock x:Name="TbArenaVal3" Text="" FontWeight="Bold" FontSize="14" 
+                                                       Foreground="{DynamicResource BarPivotBrush}" HorizontalAlignment="Right"/>
+                                        </DockPanel>
+                                    </Grid>
+                                </Border>
                             </Grid>
                         </Border>
 
                         <!-- Контейнер списков файлов с летающей карточкой поверх них -->
                         <Grid Grid.Row="2">
-                            <!-- 3 колонки файлов F0, F1, F2 -->
+                            <!-- Колонки файлов F0, F1, F2, F3 -->
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="*"/>
+                                <ColumnDefinition x:Name="GridColFile3" Width="0"/>
                             </Grid.ColumnDefinitions>
 
                             <!-- Файл F0 -->
@@ -576,8 +627,49 @@
                                 </Grid>
                             </Border>
 
+                            <!-- Файл F3 (для многопутевого слияния) -->
+                            <Border x:Name="ColFile3" Grid.Column="3" Background="{DynamicResource CardBgBrush}" 
+                                    BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" 
+                                    CornerRadius="8" Padding="10" Margin="6,0,0,0" Visibility="Collapsed">
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="*"/>
+                                    </Grid.RowDefinitions>
+                                    <DockPanel Grid.Row="0" Margin="0,0,0,8">
+                                        <TextBlock Text="📄 Вспомогательный файл 3 (F3.csv)" FontWeight="Bold" FontSize="13" 
+                                                   Foreground="{DynamicResource BarPivotBrush}"/>
+                                        <TextBlock x:Name="TbF3Count" Text="0 записей" HorizontalAlignment="Right" 
+                                                   Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11"/>
+                                    </DockPanel>
+                                    <ListBox x:Name="LbFile3" Grid.Row="1" Background="{DynamicResource LogBgBrush}" 
+                                             BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <StackPanel Margin="0,1">
+                                                    <Border Background="{Binding RunColorHex}" CornerRadius="3" Padding="6,1" Margin="0,4,0,2"
+                                                            HorizontalAlignment="Left"
+                                                            Visibility="{Binding HeaderVisibility}">
+                                                        <TextBlock Text="{Binding RunLabel}" FontSize="10" FontWeight="Bold" Foreground="White"/>
+                                                    </Border>
+                                                    <Border Background="{DynamicResource CardBgBrush}" BorderBrush="{Binding RunColorHex}" 
+                                                            BorderThickness="3,0,0,0" CornerRadius="4" Padding="8,4" Margin="0,1">
+                                                        <DockPanel>
+                                                            <TextBlock Text="{Binding Country.Name}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                                            <TextBlock Text="{Binding Country.Continent}" Foreground="{DynamicResource TextSecondaryBrush}" Margin="8,0,0,0" FontSize="11"/>
+                                                            <TextBlock Text="{Binding Country.DisplayRightText}" HorizontalAlignment="Right" 
+                                                                       Foreground="{DynamicResource BarPivotBrush}" FontWeight="SemiBold" FontSize="11"/>
+                                                        </DockPanel>
+                                                    </Border>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                </Grid>
+                            </Border>
+
                             <!-- Слой с летающей карточкой (Canvas Flight Overlay) -->
-                            <Canvas x:Name="CanvasExternalFlight" Grid.ColumnSpan="3" IsHitTestVisible="False" ClipToBounds="True">
+                            <Canvas x:Name="CanvasExternalFlight" Grid.ColumnSpan="4" IsHitTestVisible="False" ClipToBounds="True">
                                 <Border x:Name="FlyingCard" Background="{DynamicResource CardBgBrush}" 
                                         BorderBrush="{DynamicResource AccentBrush}" BorderThickness="2" 
                                         CornerRadius="6" Padding="10,6" Width="200" Visibility="Collapsed"

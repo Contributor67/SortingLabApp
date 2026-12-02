@@ -260,6 +260,41 @@ namespace SortingLabApp
             AnimateHistogram(step, allowAnimation);
         }
 
+        private Brush ResolveBarBrush(SortStep step, int slot)
+        {
+            var defaultBrush = (Brush)FindResource("BarDefaultBrush");
+            var processedBrush = (Brush)FindResource("BarProcessedBrush");
+            var beaconBrush = (Brush)FindResource("BarBeaconBrush");
+            var comparingBrush = (Brush)FindResource("BarComparingBrush");
+            var swappingBrush = (Brush)FindResource("BarSwappingBrush");
+            var pivotBrush = (Brush)FindResource("BarPivotBrush");
+            var outsideRangeBrush = (Brush)FindResource("BarOutsideRangeBrush");
+            var sortedBrush = (Brush)FindResource("BarSortedBrush");
+
+            bool hasActiveRange = step.ActiveRangeStart >= 0 && step.ActiveRangeEnd >= step.ActiveRangeStart;
+
+            if (step.SortedIndices.Contains(slot)) return sortedBrush;
+
+            if (slot == step.Index1 || slot == step.Index2)
+            {
+                return step.ActionType switch
+                {
+                    StepActionType.Compare => comparingBrush,
+                    StepActionType.Swap or StepActionType.Assign => swappingBrush,
+                    StepActionType.Run => pivotBrush,
+                    _ => comparingBrush
+                };
+            }
+
+            if (slot == step.PivotIndex) return pivotBrush;
+            if (step.BeaconIndices.Contains(slot)) return beaconBrush;
+            if (step.ProcessedIndices.Contains(slot)) return processedBrush;
+            if (step.OutsideIndices.Contains(slot)) return outsideRangeBrush;
+            if (hasActiveRange && (slot < step.ActiveRangeStart || slot > step.ActiveRangeEnd)) return outsideRangeBrush;
+
+            return defaultBrush;
+        }
+
         private void AnimateHistogram(SortStep step, bool allowAnimation)
         {
             double width = CanvasHistogram.ActualWidth;
@@ -281,7 +316,6 @@ namespace SortingLabApp
                 CanvasHistogram.Children.Clear();
                 _barVisuals.Clear();
 
-                var defaultBrushInit = (Brush)FindResource("BarDefaultBrush");
                 var textBrushInit = (Brush)FindResource("TextPrimaryBrush");
                 var secBrushInit = (Brush)FindResource("TextSecondaryBrush");
 
@@ -295,7 +329,7 @@ namespace SortingLabApp
                     {
                         Width = barWidth,
                         Height = barHeight,
-                        Background = defaultBrushInit,
+                        Background = ResolveBarBrush(step, slot),
                         CornerRadius = new CornerRadius(Math.Min(4, barWidth / 3)),
                         ToolTip = $"Индекс: [{slot}], Значение: {val}"
                     };
@@ -354,12 +388,6 @@ namespace SortingLabApp
             int animDuration = isConsecutive ? Math.Clamp((int)(_internalDelay * 0.75), 35, 450) : 0;
             if (_internalDelay < 35) animDuration = 0;
 
-            var defaultBrush = (Brush)FindResource("BarDefaultBrush");
-            var comparingBrush = (Brush)FindResource("BarComparingBrush");
-            var swappingBrush = (Brush)FindResource("BarSwappingBrush");
-            var pivotBrush = (Brush)FindResource("BarPivotBrush");
-            var sortedBrush = (Brush)FindResource("BarSortedBrush");
-
             for (int slot = 0; slot < count; slot++)
             {
                 int barId = step.ElementIds.Length > slot ? step.ElementIds[slot] : slot;
@@ -369,53 +397,43 @@ namespace SortingLabApp
                 int newSlot = slot;
                 double targetX = spacing + newSlot * (barWidth + spacing);
 
-                Brush targetBrush = defaultBrush;
-                if (step.SortedIndices.Contains(newSlot))
-                {
-                    targetBrush = sortedBrush;
-                }
-                else if (newSlot == step.PivotIndex)
-                {
-                    targetBrush = pivotBrush;
-                }
-                else if (newSlot == step.Index1 || newSlot == step.Index2)
-                {
-                    targetBrush = step.ActionType switch
-                    {
-                        StepActionType.Compare => comparingBrush,
-                        StepActionType.Swap or StepActionType.Assign => swappingBrush,
-                        StepActionType.Run => pivotBrush,
-                        _ => comparingBrush
-                    };
-                }
-
-                barItem.Container.Background = targetBrush;
+                barItem.Container.Background = ResolveBarBrush(step, newSlot);
+                barItem.Container.ToolTip = $"Индекс: [{newSlot}], Значение: {barItem.Value}";
 
                 if (oldSlot != newSlot)
                 {
                     if (animDuration > 0)
                     {
+                        double currentLeft = Canvas.GetLeft(barItem.Container);
+                        if (double.IsNaN(currentLeft)) currentLeft = spacing + oldSlot * (barWidth + spacing);
+
                         var animX = new DoubleAnimation
                         {
-                            From = Canvas.GetLeft(barItem.Container),
+                            From = currentLeft,
                             To = targetX,
                             Duration = TimeSpan.FromMilliseconds(animDuration),
                             EasingFunction = new CubicEase { EasingMode = EasingMode.EaseInOut }
                         };
                         barItem.Container.BeginAnimation(Canvas.LeftProperty, animX);
 
+                        double currentValLeft = Canvas.GetLeft(barItem.ValueText);
+                        if (double.IsNaN(currentValLeft)) currentValLeft = currentLeft - 4;
+
                         var animValX = new DoubleAnimation
                         {
-                            From = Canvas.GetLeft(barItem.ValueText),
+                            From = currentValLeft,
                             To = targetX - 4,
                             Duration = TimeSpan.FromMilliseconds(animDuration),
                             EasingFunction = new CubicEase { EasingMode = EasingMode.EaseInOut }
                         };
                         barItem.ValueText.BeginAnimation(Canvas.LeftProperty, animValX);
 
+                        double currentIdxLeft = Canvas.GetLeft(barItem.IndexText);
+                        if (double.IsNaN(currentIdxLeft)) currentIdxLeft = currentLeft - 4;
+
                         var animIdxX = new DoubleAnimation
                         {
-                            From = Canvas.GetLeft(barItem.IndexText),
+                            From = currentIdxLeft,
                             To = targetX - 4,
                             Duration = TimeSpan.FromMilliseconds(animDuration),
                             EasingFunction = new CubicEase { EasingMode = EasingMode.EaseInOut }
@@ -499,6 +517,17 @@ namespace SortingLabApp
                 }
                 else
                 {
+                    if (animDuration == 0)
+                    {
+                        barItem.Container.BeginAnimation(Canvas.LeftProperty, null);
+                        barItem.ValueText.BeginAnimation(Canvas.LeftProperty, null);
+                        barItem.IndexText.BeginAnimation(Canvas.LeftProperty, null);
+                        Canvas.SetLeft(barItem.Container, targetX);
+                        Canvas.SetLeft(barItem.ValueText, targetX - 4);
+                        Canvas.SetLeft(barItem.IndexText, targetX - 4);
+                        barItem.IndexText.Text = newSlot.ToString();
+                    }
+
                     if ((newSlot == step.Index1 || newSlot == step.Index2) && step.ActionType == StepActionType.Compare && animDuration > 0)
                     {
                         double barHeight = barItem.Container.Height;
@@ -786,9 +815,12 @@ namespace SortingLabApp
         {
             if (_sourceCountries == null || _sourceCountries.Count == 0) return;
 
-            var method = CbExternalMethod.SelectedIndex == 1 
-                ? ExternalSortMethod.NaturalMerge 
-                : ExternalSortMethod.DirectMerge;
+            var method = CbExternalMethod.SelectedIndex switch
+            {
+                1 => ExternalSortMethod.NaturalMerge,
+                2 => ExternalSortMethod.MultiWayMerge,
+                _ => ExternalSortMethod.DirectMerge
+            };
 
             string sortAttr = GetComboText(CbExternalSortKey, "Население");
             string continentFilter = GetComboText(CbExternalContinent, "Все континенты");
@@ -807,6 +839,63 @@ namespace SortingLabApp
             RenderCurrentExternalStep(allowAnimation: false);
         }
 
+        private static string FormatAttrValue(object? val)
+        {
+            if (val == null) return string.Empty;
+            if (val is long l) return l.ToString("N0");
+            if (val is int i) return i.ToString("N0");
+            if (val is double d) return Math.Abs(d - Math.Truncate(d)) < 1e-9 ? d.ToString("N0") : d.ToString("N2");
+            return val.ToString() ?? string.Empty;
+        }
+
+        private static void UpdateArenaCard(
+            Country? country,
+            string sortAttr,
+            Border card,
+            TextBlock tbName,
+            TextBlock tbContinent,
+            TextBlock tbCapital,
+            TextBlock tbVal)
+        {
+            if (country != null)
+            {
+                tbName.Text = country.Name;
+                tbContinent.Text = country.Continent;
+                tbCapital.Text = string.IsNullOrWhiteSpace(country.Capital)
+                    ? string.Empty
+                    : $"Столица: {country.Capital}";
+                tbVal.Text = $"{sortAttr}: {FormatAttrValue(country.GetAttributeValue(sortAttr))}";
+                card.Opacity = 1.0;
+            }
+            else
+            {
+                tbName.Text = "—";
+                tbContinent.Text = "";
+                tbCapital.Text = "";
+                tbVal.Text = "";
+                card.Opacity = 0.45;
+            }
+        }
+
+        private void ResetArenaAnimations()
+        {
+            TransArenaF1.BeginAnimation(TranslateTransform.YProperty, null);
+            TransArenaF2.BeginAnimation(TranslateTransform.YProperty, null);
+            TransArenaF3.BeginAnimation(TranslateTransform.YProperty, null);
+            TransArenaF1.Y = 0;
+            TransArenaF2.Y = 0;
+            TransArenaF3.Y = 0;
+
+            CardArenaF1.BeginAnimation(OpacityProperty, null);
+            CardArenaF2.BeginAnimation(OpacityProperty, null);
+            CardArenaF3.BeginAnimation(OpacityProperty, null);
+
+            ScaleBadgeVersus.BeginAnimation(ScaleTransform.ScaleXProperty, null);
+            ScaleBadgeVersus.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+            ScaleBadgeVersus.ScaleX = 1.0;
+            ScaleBadgeVersus.ScaleY = 1.0;
+        }
+
         private void RenderCurrentExternalStep(bool allowAnimation = true)
         {
             if (_externalSteps == null || _externalSteps.Count == 0) return;
@@ -814,6 +903,13 @@ namespace SortingLabApp
             if (_externalStepIndex >= _externalSteps.Count) _externalStepIndex = _externalSteps.Count - 1;
 
             var step = _externalSteps[_externalStepIndex];
+
+            // Переключение макета 2-путевой vs 3-путевой сортировки
+            bool isMultiWay = step.IsMultiWay;
+            GridColArenaF3.Width = isMultiWay ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
+            CardArenaF3.Visibility = isMultiWay ? Visibility.Visible : Visibility.Collapsed;
+            GridColFile3.Width = isMultiWay ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
+            ColFile3.Visibility = isMultiWay ? Visibility.Visible : Visibility.Collapsed;
 
             // 1. Индикаторы
             TbExternalStepNum.Text = $"{_externalStepIndex + 1} / {_externalSteps.Count}";
@@ -827,55 +923,22 @@ namespace SortingLabApp
             LbFile0.ItemsSource = step.File0Items;
             LbFile1.ItemsSource = step.File1Items;
             LbFile2.ItemsSource = step.File2Items;
+            LbFile3.ItemsSource = step.File3Items;
 
             TbF0Count.Text = $"{step.File0Items.Count} записей";
             TbF1Count.Text = $"{step.File1Items.Count} записей";
             TbF2Count.Text = $"{step.File2Items.Count} записей";
-
-            // Скроллинг к последним добавленным записям
-            if (LbFile0.Items.Count > 0) LbFile0.ScrollIntoView(LbFile0.Items[^1]);
-            if (LbFile1.Items.Count > 0) LbFile1.ScrollIntoView(LbFile1.Items[^1]);
-            if (LbFile2.Items.Count > 0) LbFile2.ScrollIntoView(LbFile2.Items[^1]);
+            TbF3Count.Text = $"{step.File3Items.Count} записей";
 
             // 3. Арена поединка стран
+            ResetArenaAnimations();
             string sortAttr = GetComboText(CbExternalSortKey, "Население");
 
-            if (step.ActiveCountry1 != null)
+            UpdateArenaCard(step.ActiveCountry1, sortAttr, CardArenaF1, TbArenaCountry1, TbArenaContinent1, TbArenaCapital1, TbArenaVal1);
+            UpdateArenaCard(step.ActiveCountry2, sortAttr, CardArenaF2, TbArenaCountry2, TbArenaContinent2, TbArenaCapital2, TbArenaVal2);
+            if (isMultiWay)
             {
-                TbArenaCountry1.Text = step.ActiveCountry1.Name;
-                TbArenaContinent1.Text = step.ActiveCountry1.Continent;
-                TbArenaCapital1.Text = string.IsNullOrWhiteSpace(step.ActiveCountry1.Capital)
-                    ? string.Empty
-                    : $"Столица: {step.ActiveCountry1.Capital}";
-                TbArenaVal1.Text = $"{sortAttr}: {step.ActiveCountry1.GetAttributeValue(sortAttr):N0}";
-                CardArenaF1.Opacity = 1.0;
-            }
-            else
-            {
-                TbArenaCountry1.Text = "—";
-                TbArenaContinent1.Text = "";
-                TbArenaCapital1.Text = "";
-                TbArenaVal1.Text = "";
-                CardArenaF1.Opacity = 0.45;
-            }
-
-            if (step.ActiveCountry2 != null)
-            {
-                TbArenaCountry2.Text = step.ActiveCountry2.Name;
-                TbArenaContinent2.Text = step.ActiveCountry2.Continent;
-                TbArenaCapital2.Text = string.IsNullOrWhiteSpace(step.ActiveCountry2.Capital)
-                    ? string.Empty
-                    : $"Столица: {step.ActiveCountry2.Capital}";
-                TbArenaVal2.Text = $"{sortAttr}: {step.ActiveCountry2.GetAttributeValue(sortAttr):N0}";
-                CardArenaF2.Opacity = 1.0;
-            }
-            else
-            {
-                TbArenaCountry2.Text = "—";
-                TbArenaContinent2.Text = "";
-                TbArenaCapital2.Text = "";
-                TbArenaVal2.Text = "";
-                CardArenaF2.Opacity = 0.45;
+                UpdateArenaCard(step.ActiveCountry3, sortAttr, CardArenaF3, TbArenaCountry3, TbArenaContinent3, TbArenaCapital3, TbArenaVal3);
             }
 
             TbArenaSymbol.Text = !string.IsNullOrWhiteSpace(step.ComparisonSymbol) ? step.ComparisonSymbol : "VS";
@@ -884,25 +947,48 @@ namespace SortingLabApp
             var sortedBrush = (Brush)FindResource("BarSortedBrush");
             var comparingBrush = (Brush)FindResource("BarComparingBrush");
             var swappingBrush = (Brush)FindResource("BarSwappingBrush");
+            var pivotBrush = (Brush)FindResource("BarPivotBrush");
             var defaultBorder = (Brush)FindResource("BorderBrush");
 
-            if (step.WinnerCountry != null && step.ActiveCountry1 != null && step.WinnerCountry.Name == step.ActiveCountry1.Name)
+            if (step.WinnerCountry != null && step.WinnerFile == "F1")
             {
                 CardArenaF1.BorderBrush = sortedBrush;
                 CardArenaF2.BorderBrush = defaultBorder;
+                CardArenaF3.BorderBrush = defaultBorder;
                 TbArenaWinnerNotice.Text = $"⭐ Победа F1 ({step.WinnerCountry.Name}) ➔ Запись в F0";
             }
-            else if (step.WinnerCountry != null && step.ActiveCountry2 != null && step.WinnerCountry.Name == step.ActiveCountry2.Name)
+            else if (step.WinnerCountry != null && step.WinnerFile == "F2")
             {
                 CardArenaF2.BorderBrush = sortedBrush;
                 CardArenaF1.BorderBrush = defaultBorder;
+                CardArenaF3.BorderBrush = defaultBorder;
                 TbArenaWinnerNotice.Text = $"⭐ Победа F2 ({step.WinnerCountry.Name}) ➔ Запись в F0";
+            }
+            else if (step.WinnerCountry != null && step.WinnerFile == "F3")
+            {
+                CardArenaF3.BorderBrush = sortedBrush;
+                CardArenaF1.BorderBrush = defaultBorder;
+                CardArenaF2.BorderBrush = defaultBorder;
+                TbArenaWinnerNotice.Text = $"⭐ Победа F3 ({step.WinnerCountry.Name}) ➔ Запись в F0";
             }
             else
             {
                 CardArenaF1.BorderBrush = comparingBrush;
                 CardArenaF2.BorderBrush = swappingBrush;
-                TbArenaWinnerNotice.Text = !string.IsNullOrWhiteSpace(step.FlightTarget) ? $"➔ Запись в {step.FlightTarget}" : "Сравнение";
+                CardArenaF3.BorderBrush = pivotBrush;
+
+                if (step.AnimateArenaEntry)
+                {
+                    TbArenaWinnerNotice.Text = "⚔ Выход претендентов на арену";
+                    if (allowAnimation && _externalDelay >= 50)
+                    {
+                        AnimateArenaEntrance(step);
+                    }
+                }
+                else
+                {
+                    TbArenaWinnerNotice.Text = !string.IsNullOrWhiteSpace(step.FlightTarget) ? $"➔ Запись в {step.FlightTarget}" : "Ожидание выбора";
+                }
             }
 
             // 4. Летающая карточка между файлами
@@ -916,10 +1002,37 @@ namespace SortingLabApp
             }
         }
 
+        private void AnimateArenaEntrance(ExternalSortStep step)
+        {
+            int durMs = Math.Clamp((int)(_externalDelay * 0.72), 80, 480);
+            var duration = TimeSpan.FromMilliseconds(durMs);
+            var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+
+            void AnimateSingleCard(Country? c, Border card, TranslateTransform trans)
+            {
+                if (c == null) return;
+                var animY = new DoubleAnimation(55, 0, duration) { EasingFunction = ease };
+                var animOpacity = new DoubleAnimation(0.15, 1.0, duration) { EasingFunction = ease };
+                trans.BeginAnimation(TranslateTransform.YProperty, animY);
+                card.BeginAnimation(OpacityProperty, animOpacity);
+            }
+
+            AnimateSingleCard(step.ActiveCountry1, CardArenaF1, TransArenaF1);
+            AnimateSingleCard(step.ActiveCountry2, CardArenaF2, TransArenaF2);
+            if (step.IsMultiWay)
+            {
+                AnimateSingleCard(step.ActiveCountry3, CardArenaF3, TransArenaF3);
+            }
+
+            var pulseX = new DoubleAnimation(0.65, 1.0, duration) { EasingFunction = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.4 } };
+            var pulseY = new DoubleAnimation(0.65, 1.0, duration) { EasingFunction = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.4 } };
+            ScaleBadgeVersus.BeginAnimation(ScaleTransform.ScaleXProperty, pulseX);
+            ScaleBadgeVersus.BeginAnimation(ScaleTransform.ScaleYProperty, pulseY);
+        }
+
         private void AnimateFlyingCard(ExternalSortStep step, bool allowAnimation, string sortAttr)
         {
             double canvasWidth = CanvasExternalFlight.ActualWidth;
-            double canvasHeight = CanvasExternalFlight.ActualHeight;
 
             if (canvasWidth <= 0 || step.FlyingCountry == null || !allowAnimation || _externalDelay < 50)
             {
@@ -928,20 +1041,32 @@ namespace SortingLabApp
             }
 
             TbFlyingCountryName.Text = step.FlyingCountry.Name;
-            TbFlyingCountryVal.Text = $"{step.FlyingCountry.GetAttributeValue(sortAttr):N0}";
+            TbFlyingCountryVal.Text = FormatAttrValue(step.FlyingCountry.GetAttributeValue(sortAttr));
 
-            // Вычисляем координаты X для колонок F0 (0.16), F1 (0.50), F2 (0.83)
-            double col0X = canvasWidth * 0.16 - 100;
-            double col1X = canvasWidth * 0.50 - 100;
-            double col2X = canvasWidth * 0.83 - 100;
+            double GetColumnCenterX(string fileName)
+            {
+                if (step.IsMultiWay)
+                {
+                    return fileName switch
+                    {
+                        "F0" => canvasWidth * 0.125 - 100,
+                        "F1" => canvasWidth * 0.375 - 100,
+                        "F2" => canvasWidth * 0.625 - 100,
+                        "F3" => canvasWidth * 0.875 - 100,
+                        _ => canvasWidth * 0.125 - 100
+                    };
+                }
+                return fileName switch
+                {
+                    "F0" => canvasWidth * 0.166 - 100,
+                    "F1" => canvasWidth * 0.500 - 100,
+                    "F2" => canvasWidth * 0.833 - 100,
+                    _ => canvasWidth * 0.166 - 100
+                };
+            }
 
-            double fromX = col0X;
-            double toX = col1X;
-
-            if (step.FlightSource == "F0" && step.FlightTarget == "F1") { fromX = col0X; toX = col1X; }
-            else if (step.FlightSource == "F0" && step.FlightTarget == "F2") { fromX = col0X; toX = col2X; }
-            else if (step.FlightSource == "F1" && step.FlightTarget == "F0") { fromX = col1X; toX = col0X; }
-            else if (step.FlightSource == "F2" && step.FlightTarget == "F0") { fromX = col2X; toX = col0X; }
+            double fromX = GetColumnCenterX(step.FlightSource);
+            double toX = GetColumnCenterX(step.FlightTarget);
 
             int animDuration = Math.Clamp((int)(_externalDelay * 0.7), 60, 500);
 
@@ -958,14 +1083,14 @@ namespace SortingLabApp
             };
             FlyingCard.BeginAnimation(Canvas.LeftProperty, animX);
 
-            // Вертикальная параболическая траектория полета
+            // Вертикальная параболическая дуга полета вверх и обратно
             var animY = new DoubleAnimationUsingKeyFrames
             {
                 Duration = TimeSpan.FromMilliseconds(animDuration)
             };
-            animY.KeyFrames.Add(new LinearDoubleKeyFrame(20, KeyTime.FromPercent(0.0)));
-            animY.KeyFrames.Add(new SplineDoubleKeyFrame(65, KeyTime.FromPercent(0.5), new KeySpline(0.2, 0.8, 0.4, 1.0)));
-            animY.KeyFrames.Add(new SplineDoubleKeyFrame(15, KeyTime.FromPercent(1.0), new KeySpline(0.6, 0.0, 0.8, 0.2)));
+            animY.KeyFrames.Add(new LinearDoubleKeyFrame(36, KeyTime.FromPercent(0.0)));
+            animY.KeyFrames.Add(new SplineDoubleKeyFrame(6, KeyTime.FromPercent(0.5), new KeySpline(0.2, 0.8, 0.4, 1.0)));
+            animY.KeyFrames.Add(new SplineDoubleKeyFrame(36, KeyTime.FromPercent(1.0), new KeySpline(0.6, 0.0, 0.8, 0.2)));
             FlyingCard.BeginAnimation(Canvas.TopProperty, animY);
         }
 

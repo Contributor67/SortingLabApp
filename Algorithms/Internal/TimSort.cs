@@ -45,68 +45,59 @@ namespace SortingLabApp.Algorithms.Internal
                 steps.Add(SortStep.CreateSnapshot(
                     stepNum++, arr, ids, start, end, -1, StepActionType.Run,
                     $"Берем блок элементов от позиции [{start}] до [{end}] и сортируем его быстрыми вставками.",
-                    $"Сортировка блока [{start}..{end}] вставками", comps, swaps, sortedIndices));
+                    $"Сортировка блока [{start}..{end}] вставками",
+                    comps, swaps, sortedIndices, rangeStart: start, rangeEnd: end));
 
                 for (int i = start + 1; i <= end; i++)
                 {
                     int key = arr[i];
-                    int keyId = ids[i];
                     int j = i - 1;
 
                     steps.Add(SortStep.CreateSnapshot(
                         stepNum++, arr, ids, i, -1, -1, StepActionType.Assign,
                         $"Выбираем карточку с числом {key} на позиции [{i}] и ищем для нее место слева в текущем блоке.",
-                        $"Вставка: берем ключ arr[{i}] = {key}", comps, swaps, sortedIndices));
+                        $"Вставка: берем ключ arr[{i}] = {key}",
+                        comps, swaps, sortedIndices, rangeStart: start, rangeEnd: end));
 
                     while (j >= start)
                     {
                         comps++;
-                        bool needShift = arr[j] > key;
+                        bool needSwap = arr[j] > arr[j + 1];
 
-                        string cmpMsg = $"Сравниваем ключ {key} с числом {arr[j]} на позиции [{j}].";
-                        if (needShift)
+                        string cmpMsg = $"Сравниваем ключ {arr[j + 1]} на позиции [{j + 1}] с числом {arr[j]} на позиции [{j}].";
+                        if (needSwap)
                         {
-                            cmpMsg += $" Так как {arr[j]} > {key}, сдвигаем {arr[j]} вправо на позицию [{j + 1}].";
+                            cmpMsg += $" Так как {arr[j]} > {arr[j + 1]}, меняем их местами — сдвигаем {arr[j + 1]} левее.";
                         }
                         else
                         {
-                            cmpMsg += $" Число {arr[j]} <= {key}. Место для {key} найдено на позиции [{j + 1}].";
+                            cmpMsg += $" Число {arr[j]} <= {arr[j + 1]}. Место для {arr[j + 1]} найдено на позиции [{j + 1}].";
                         }
 
                         steps.Add(SortStep.CreateSnapshot(
                             stepNum++, arr, ids, j, j + 1, -1, StepActionType.Compare,
                             cmpMsg,
-                            $"Сравнение: arr[{j}] = {arr[j]} с key = {key}", comps, swaps, sortedIndices));
+                            $"Сравнение: arr[{j}] = {arr[j]} с arr[{j + 1}] = {arr[j + 1]}",
+                            comps, swaps, sortedIndices, rangeStart: start, rangeEnd: end));
 
-                        if (!needShift) break;
+                        if (!needSwap) break;
 
                         swaps++;
-                        arr[j + 1] = arr[j];
-                        ids[j + 1] = ids[j];
+                        (arr[j + 1], arr[j]) = (arr[j], arr[j + 1]);
+                        (ids[j + 1], ids[j]) = (ids[j], ids[j + 1]);
 
                         steps.Add(SortStep.CreateSnapshot(
-                            stepNum++, arr, ids, j, j + 1, -1, StepActionType.Assign,
-                            $"Сдвинули {arr[j]} на позицию [{j + 1}].",
-                            $"Сдвиг: arr[{j + 1}] = {arr[j]}", comps, swaps, sortedIndices));
+                            stepNum++, arr, ids, j, j + 1, -1, StepActionType.Swap,
+                            $"Переместили {arr[j]} на позицию [{j}], а {arr[j + 1]} подвинулось вправо на [{j + 1}].",
+                            $"Обмен при вставке: arr[{j}] <-> arr[{j + 1}]",
+                            comps, swaps, sortedIndices, rangeStart: start, rangeEnd: end));
 
                         j--;
-                    }
-
-                    if (j + 1 != i)
-                    {
-                        swaps++;
-                        arr[j + 1] = key;
-                        ids[j + 1] = keyId;
-
-                        steps.Add(SortStep.CreateSnapshot(
-                            stepNum++, arr, ids, j + 1, -1, -1, StepActionType.Assign,
-                            $"Вставили ключ {key} на освободившуюся позицию [{j + 1}].",
-                            $"Установка ключа: arr[{j + 1}] = {key}", comps, swaps, sortedIndices));
                     }
                 }
             }
 
-            // Фаза 2: Слияние отсортированных блоков
+            // Фаза 2: Слияние отсортированных блоков (без дублирования ID элементов)
             for (int size = minRun; size < n; size *= 2)
             {
                 steps.Add(SortStep.CreateSnapshot(
@@ -124,88 +115,54 @@ namespace SortingLabApp.Algorithms.Internal
                     steps.Add(SortStep.CreateSnapshot(
                         stepNum++, arr, ids, left, right, mid, StepActionType.Run,
                         $"Сливаем два соседних упорядоченных блока: [{left}..{mid}] и [{mid + 1}..{right}].",
-                        $"Слияние диапазонов [{left}..{mid}] и [{mid + 1}..{right}]", comps, swaps, sortedIndices));
+                        $"Слияние диапазонов [{left}..{mid}] и [{mid + 1}..{right}]",
+                        comps, swaps, sortedIndices, rangeStart: left, rangeEnd: right));
 
-                    int len1 = mid - left + 1;
-                    int len2 = right - mid;
+                    int pL = left;
+                    int pR = mid + 1;
 
-                    int[] leftArr = new int[len1];
-                    int[] leftIds = new int[len1];
-                    int[] rightArr = new int[len2];
-                    int[] rightIds = new int[len2];
-
-                    Array.Copy(arr, left, leftArr, 0, len1);
-                    Array.Copy(ids, left, leftIds, 0, len1);
-                    Array.Copy(arr, mid + 1, rightArr, 0, len2);
-                    Array.Copy(ids, mid + 1, rightIds, 0, len2);
-
-                    int iL = 0, iR = 0, k = left;
-
-                    while (iL < len1 && iR < len2)
+                    while (pL < pR && pR <= right)
                     {
                         comps++;
-                        int valL = leftArr[iL];
-                        int idL = leftIds[iL];
-                        int valR = rightArr[iR];
-                        int idR = rightIds[iR];
+                        int valL = arr[pL];
+                        int valR = arr[pR];
+                        var mergeProcessed = Enumerable.Range(left, pL - left);
 
-                        string cmpMerge = $"Сравниваем головы двух блоков: {valL} и {valR}.";
+                        bool takeLeft = valL <= valR;
+                        steps.Add(SortStep.CreateSnapshot(
+                            stepNum++, arr, ids, pL, pR, -1, StepActionType.Compare,
+                            takeLeft
+                                ? $"Сравниваем головы блоков: [{pL}] ({valL}) и [{pR}] ({valR}). Число {valL} <= {valR}, оно уже стоит на своем месте [{pL}]!"
+                                : $"Сравниваем головы блоков: [{pL}] ({valL}) и [{pR}] ({valR}). Число {valR} меньше — переносим его на позицию [{pL}]!",
+                            $"Слияние (сравнение): arr[{pL}]={valL} vs arr[{pR}]={valR}",
+                            comps, swaps, sortedIndices, processed: mergeProcessed, rangeStart: left, rangeEnd: right));
 
-                        if (valL <= valR)
+                        if (takeLeft)
                         {
-                            cmpMerge += $" Меньше или равно число {valL}, записываем его в позицию [{k}].";
-                            swaps++;
-                            arr[k] = valL;
-                            ids[k] = idL;
-
-                            steps.Add(SortStep.CreateSnapshot(
-                                stepNum++, arr, ids, k, -1, -1, StepActionType.Assign,
-                                cmpMerge,
-                                $"Слияние: запись arr[{k}] = {valL}", comps, swaps, sortedIndices));
-                            iL++;
+                            pL++;
                         }
                         else
                         {
-                            cmpMerge += $" Меньше число {valR}, записываем его в позицию [{k}].";
+                            int moveVal = arr[pR];
+                            int moveId = ids[pR];
+                            for (int shift = pR; shift > pL; shift--)
+                            {
+                                arr[shift] = arr[shift - 1];
+                                ids[shift] = ids[shift - 1];
+                            }
+                            arr[pL] = moveVal;
+                            ids[pL] = moveId;
                             swaps++;
-                            arr[k] = valR;
-                            ids[k] = idR;
 
                             steps.Add(SortStep.CreateSnapshot(
-                                stepNum++, arr, ids, k, -1, -1, StepActionType.Assign,
-                                cmpMerge,
-                                $"Слияние: запись arr[{k}] = {valR}", comps, swaps, sortedIndices));
-                            iR++;
+                                stepNum++, arr, ids, pL, pR, -1, StepActionType.Swap,
+                                $"Вставили {moveVal} на позицию [{pL}], а оставшуюся часть левого блока сдвинули на 1 шаг вправо.",
+                                $"Слияние (перенос): {moveVal} из [{pR}] ➔ [{pL}]",
+                                comps, swaps, sortedIndices, processed: mergeProcessed, rangeStart: left, rangeEnd: right));
+
+                            pL++;
+                            pR++;
                         }
-                        k++;
-                    }
-
-                    while (iL < len1)
-                    {
-                        swaps++;
-                        arr[k] = leftArr[iL];
-                        ids[k] = leftIds[iL];
-
-                        steps.Add(SortStep.CreateSnapshot(
-                            stepNum++, arr, ids, k, -1, -1, StepActionType.Assign,
-                            $"Дописываем оставшийся элемент {leftArr[iL]} первого блока на позицию [{k}].",
-                            $"Слияние (остаток L): arr[{k}] = {leftArr[iL]}", comps, swaps, sortedIndices));
-                        iL++;
-                        k++;
-                    }
-
-                    while (iR < len2)
-                    {
-                        swaps++;
-                        arr[k] = rightArr[iR];
-                        ids[k] = rightIds[iR];
-
-                        steps.Add(SortStep.CreateSnapshot(
-                            stepNum++, arr, ids, k, -1, -1, StepActionType.Assign,
-                            $"Дописываем оставшийся элемент {rightArr[iR]} второго блока на позицию [{k}].",
-                            $"Слияние (остаток R): arr[{k}] = {rightArr[iR]}", comps, swaps, sortedIndices));
-                        iR++;
-                        k++;
                     }
                 }
             }

@@ -46,3 +46,10 @@ C:\Users\user\source\repos\PrettyTime-max\SortingLabApp\obj\Debug\net9.0-windows
 C:\Users\user\source\repos\PrettyTime-max\SortingLabApp\obj\Debug\net9.0-windows\SortingLabApp.genruntimeconfig.cache
 C:\Users\user\source\repos\PrettyTime-max\SortingLabApp\obj\Debug\net9.0-windows\ref\SortingLabApp.dll
 C:\Users\user\source\repos\PrettyTime-max\SortingLabApp\obj\Debug\net9.0-windows\SortingL.A23F74FD.Up2Date
+C:\Users\Антон\.gemini\antigravity\scratch\SortingLabApp\obj\Debug\net9.0-windows\Views\BenchmarkTextsWindow.baml
+C:\Users\Антон\.gemini\antigravity\scratch\SortingLabApp\obj\Debug\net9.0-windows\Views\BenchmarkTextsWindow.g.cs
+C:\Users\Антон\AppData\Local\Temp\SortingLabApp_Verify\SortingLabApp.exe
+C:\Users\Антон\AppData\Local\Temp\SortingLabApp_Verify\SortingLabApp.deps.json
+C:\Users\Антон\AppData\Local\Temp\SortingLabApp_Verify\SortingLabApp.runtimeconfig.json
+C:\Users\Антон\AppData\Local\Temp\SortingLabApp_Verify\SortingLabApp.dll
+C:\Users\Антон\AppData\Local\Temp\SortingLabApp_Verify\SortingLabApp.pdb

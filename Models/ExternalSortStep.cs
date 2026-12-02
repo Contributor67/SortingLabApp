@@ -17,24 +17,30 @@ namespace SortingLabApp.Models
         public List<Country> File0Records { get; set; } = new();
         public List<Country> File1Records { get; set; } = new();
         public List<Country> File2Records { get; set; } = new();
+        public List<Country> File3Records { get; set; } = new();
 
         // Списки с цветовой маркировкой серий и разделителями
         public List<CountryRunRecord> File0Items { get; set; } = new();
         public List<CountryRunRecord> File1Items { get; set; } = new();
         public List<CountryRunRecord> File2Items { get; set; } = new();
+        public List<CountryRunRecord> File3Items { get; set; } = new();
 
         // Участники поединка слияния на арене
         public Country? ActiveCountry1 { get; set; }
         public Country? ActiveCountry2 { get; set; }
+        public Country? ActiveCountry3 { get; set; }
         public Country? WinnerCountry { get; set; }
-        public string ComparisonSymbol { get; set; } = "VS"; // "<=", ">", "VS", "➔"
+        public string WinnerFile { get; set; } = string.Empty; // "F1", "F2", "F3"
+        public string ComparisonSymbol { get; set; } = "VS"; // "<=", ">", "VS", "➔", "3-VS"
+        public bool AnimateArenaEntry { get; set; }
+        public bool IsMultiWay { get; set; }
 
         // Траектория полета карточки
-        public string FlightSource { get; set; } = string.Empty; // "F0", "F1", "F2"
-        public string FlightTarget { get; set; } = string.Empty; // "F0", "F1", "F2"
+        public string FlightSource { get; set; } = string.Empty; // "F0", "F1", "F2", "F3"
+        public string FlightTarget { get; set; } = string.Empty; // "F0", "F1", "F2", "F3"
         public Country? FlyingCountry { get; set; }
 
-        public string TargetFile { get; set; } = string.Empty; // "F0", "F1", "F2"
+        public string TargetFile { get; set; } = string.Empty; // "F0", "F1", "F2", "F3"
 
         public long ComparisonsCount { get; set; }
         public long FileOperationsCount { get; set; }
@@ -60,7 +66,12 @@ namespace SortingLabApp.Models
             long comps,
             long fileOps,
             string explanation,
-            string techLog)
+            string techLog,
+            IEnumerable<CountryRunRecord>? f3 = null,
+            Country? act3 = null,
+            string winnerFile = "",
+            bool animateArenaEntry = false,
+            bool isMultiWay = false)
         {
             var step = new ExternalSortStep
             {
@@ -70,10 +81,15 @@ namespace SortingLabApp.Models
                 File0Items = new List<CountryRunRecord>(f0),
                 File1Items = new List<CountryRunRecord>(f1),
                 File2Items = new List<CountryRunRecord>(f2),
+                File3Items = f3 != null ? new List<CountryRunRecord>(f3) : new List<CountryRunRecord>(),
                 ActiveCountry1 = act1,
                 ActiveCountry2 = act2,
+                ActiveCountry3 = act3,
                 WinnerCountry = winner,
+                WinnerFile = winnerFile,
                 ComparisonSymbol = compSym,
+                AnimateArenaEntry = animateArenaEntry,
+                IsMultiWay = isMultiWay,
                 FlightSource = flightSrc,
                 FlightTarget = flightDst,
                 FlyingCountry = flying,
@@ -88,6 +104,7 @@ namespace SortingLabApp.Models
             step.File0Records = step.File0Items.ConvertAll(i => i.Country);
             step.File1Records = step.File1Items.ConvertAll(i => i.Country);
             step.File2Records = step.File2Items.ConvertAll(i => i.Country);
+            step.File3Records = step.File3Items.ConvertAll(i => i.Country);
 
             return step;
         }

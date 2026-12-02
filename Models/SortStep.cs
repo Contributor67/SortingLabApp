@@ -36,6 +36,15 @@ namespace SortingLabApp.Models
         // Индексы уже гарантированно отсортированных элементов
         public HashSet<int> SortedIndices { get; set; } = new();
 
+        // Индексы, уже пройденные в текущей итерации, маяки (указатели) и явно исключенные из итерации
+        public HashSet<int> ProcessedIndices { get; set; } = new();
+        public HashSet<int> BeaconIndices { get; set; } = new();
+        public HashSet<int> OutsideIndices { get; set; } = new();
+
+        // Границы активного диапазона текущей итерации (-1 = весь массив активен)
+        public int ActiveRangeStart { get; set; } = -1;
+        public int ActiveRangeEnd { get; set; } = -1;
+
         public StepActionType ActionType { get; set; } = StepActionType.None;
 
         // Пояснение простыми словами (для 6-классника)
@@ -60,7 +69,12 @@ namespace SortingLabApp.Models
             string technicalLog,
             long comps,
             long swaps,
-            IEnumerable<int>? sorted = null)
+            IEnumerable<int>? sorted = null,
+            IEnumerable<int>? processed = null,
+            IEnumerable<int>? beacons = null,
+            int rangeStart = -1,
+            int rangeEnd = -1,
+            IEnumerable<int>? outside = null)
         {
             var step = new SortStep
             {
@@ -74,13 +88,33 @@ namespace SortingLabApp.Models
                 Explanation = explanation,
                 TechnicalLog = technicalLog,
                 ComparisonsCount = comps,
-                SwapsCount = swaps
+                SwapsCount = swaps,
+                ActiveRangeStart = rangeStart,
+                ActiveRangeEnd = rangeEnd
             };
 
             if (sorted != null)
             {
                 foreach (var s in sorted)
                     step.SortedIndices.Add(s);
+            }
+
+            if (processed != null)
+            {
+                foreach (var p in processed)
+                    step.ProcessedIndices.Add(p);
+            }
+
+            if (beacons != null)
+            {
+                foreach (var b in beacons)
+                    step.BeaconIndices.Add(b);
+            }
+
+            if (outside != null)
+            {
+                foreach (var o in outside)
+                    step.OutsideIndices.Add(o);
             }
 
             return step;
