@@ -39,7 +39,8 @@ namespace SortingLabApp.Algorithms.Strings
             }
 
             // Вычисление частот символов (R + 2: 0 для -1, 1..R для символов 0..R-1, R+1 для смещения)
-            int[] count = new int[R + 2];
+            Span<int> count = stackalloc int[R + 2];
+            count.Clear();
 
             for (int i = low; i <= high; i++)
             {
@@ -61,10 +62,7 @@ namespace SortingLabApp.Algorithms.Strings
             }
 
             // Копирование обратно в исходный массив
-            for (int i = low; i <= high; i++)
-            {
-                a[i] = aux[i - low];
-            }
+            Array.Copy(aux, 0, a, low, high - low + 1);
 
             // Рекурсивная сортировка для каждой непустой корзины следующего разряда (d + 1)
             for (int r = 0; r < R - 1; r++)

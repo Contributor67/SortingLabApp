@@ -17,7 +17,7 @@ namespace SortingLabApp.Views
             TxtInitialText.Text = result.SourceText;
             TbSourceStats.Text = $"{result.WordCount:N0} слов";
 
-            bool exactMatch = result.QuickSortedText == result.RadixSortedText;
+            bool exactMatch = result.ExactMatch && result.QuickSortedText == result.RadixSortedText;
             if (exactMatch)
             {
                 TbMatchStatus.Text = "✔ Отсортированные последовательности QuickSort и MSD RadixSort полностью совпадают";

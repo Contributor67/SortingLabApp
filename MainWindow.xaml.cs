@@ -1191,6 +1191,7 @@ namespace SortingLabApp
         private void BtnGenText1000_Click(object sender, RoutedEventArgs e) => TxtSourceText.Text = TextGenerator.GenerateText(1000);
         private void BtnGenText2000_Click(object sender, RoutedEventArgs e) => TxtSourceText.Text = TextGenerator.GenerateText(2000);
         private void BtnGenText5000_Click(object sender, RoutedEventArgs e) => TxtSourceText.Text = TextGenerator.GenerateText(5000);
+        private void BtnGenText10000_Click(object sender, RoutedEventArgs e) => TxtSourceText.Text = TextGenerator.GenerateText(10000);
 
         private void BtnCalculateFrequencies_Click(object sender, RoutedEventArgs e)
         {
@@ -1222,7 +1223,7 @@ namespace SortingLabApp
             BtnRunAllBenchmarks.Content = "⏳ Измерение...";
             _benchmarkResults.Clear();
 
-            int[] testSizes = { 100, 500, 1000, 2000, 5000, 10000 };
+            int[] testSizes = { 100, 500, 1000, 2000, 5000, 10000, 50000, 100000, 250000, 500000, 1000000, 2000000 };
 
             await Task.Run(() =>
             {
@@ -1233,9 +1234,11 @@ namespace SortingLabApp
                 foreach (int size in testSizes)
                 {
                     string text = TextGenerator.GenerateText(size);
-                    string[] tokens = TextGenerator.Tokenize(text);
+                    string[] tokens = size <= 10000
+                        ? TextGenerator.Tokenize(text)
+                        : text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
 
-                    int iterations = size <= 1000 ? 5 : 3;
+                    int iterations = size <= 1000 ? 5 : (size <= 50000 ? 3 : 2);
                     double totalQuickMs = 0;
                     double totalRadixMs = 0;
 
@@ -1246,19 +1249,17 @@ namespace SortingLabApp
                     for (int it = 0; it < iterations; it++)
                     {
                         var arrQuick = (string[])tokens.Clone();
-                        var arrRadix = (string[])tokens.Clone();
-
                         sw.Restart();
                         StringQuickSort.Sort(arrQuick);
                         sw.Stop();
                         totalQuickMs += sw.Elapsed.TotalMilliseconds;
+                        lastQuick = arrQuick;
 
+                        var arrRadix = (string[])tokens.Clone();
                         sw.Restart();
                         MsdRadixSort.Sort(arrRadix);
                         sw.Stop();
                         totalRadixMs += sw.Elapsed.TotalMilliseconds;
-
-                        lastQuick = arrQuick;
                         lastRadix = arrRadix;
                     }
 
@@ -1281,6 +1282,18 @@ namespace SortingLabApp
                         ratio = $"В {times:F2}x быстрее";
                     }
 
+                    bool exactMatch = lastQuick.SequenceEqual(lastRadix);
+                    const int previewLimit = 10000;
+                    string sourcePreview = size <= previewLimit
+                        ? text
+                        : string.Join(" ", tokens.Take(previewLimit)) + $"\n\n... [показаны первые {previewLimit:N0} из {size:N0} слов]";
+                    string quickPreview = size <= previewLimit
+                        ? string.Join(" ", lastQuick)
+                        : string.Join(" ", lastQuick.Take(previewLimit)) + $"\n\n... [показаны первые {previewLimit:N0} из {size:N0} слов]";
+                    string radixPreview = size <= previewLimit
+                        ? string.Join(" ", lastRadix)
+                        : string.Join(" ", lastRadix.Take(previewLimit)) + $"\n\n... [показаны первые {previewLimit:N0} из {size:N0} слов]";
+
                     var result = new BenchmarkResult
                     {
                         WordCount = size,
@@ -1288,9 +1301,10 @@ namespace SortingLabApp
                         RadixSortTimeMs = avgRadix,
                         FasterAlgorithm = winner,
                         Ratio = ratio,
-                        SourceText = text,
-                        QuickSortedText = string.Join(" ", lastQuick),
-                        RadixSortedText = string.Join(" ", lastRadix)
+                        SourceText = sourcePreview,
+                        QuickSortedText = quickPreview,
+                        RadixSortedText = radixPreview,
+                        ExactMatch = exactMatch
                     };
 
                     Dispatcher.Invoke(() => _benchmarkResults.Add(result));

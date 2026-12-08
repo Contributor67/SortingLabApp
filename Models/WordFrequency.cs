@@ -23,6 +23,7 @@ namespace SortingLabApp.Models
         public string SourceText { get; set; } = string.Empty;
         public string QuickSortedText { get; set; } = string.Empty;
         public string RadixSortedText { get; set; } = string.Empty;
+        public bool ExactMatch { get; set; } = true;
 
         public string QuickSortFormatted => $"{QuickSortTimeMs:F4} мс";
         public string RadixSortFormatted => $"{RadixSortTimeMs:F4} мс";

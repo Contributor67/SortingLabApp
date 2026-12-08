@@ -62,7 +62,7 @@
                                 <ComboBox x:Name="CbInternalAlgorithm" Width="180" SelectionChanged="InternalAlgorithm_SelectionChanged">
                                     <ComboBoxItem Content="Comb Sort (Расчёской)" IsSelected="True"/>
                                     <ComboBoxItem Content="Shell Sort (Шелла)"/>
-                                    <ComboBoxItem Content="Quick Sort (Хоара)"/>
+                                    <ComboBoxItem Content="Quick Sort (Ломуто)"/>
                                     <ComboBoxItem Content="Tim Sort (Тимсорт)"/>
                                 </ComboBox>
                             </StackPanel>
@@ -771,7 +771,8 @@
                                     <Button Content="🎲 500 слов" Click="BtnGenText500_Click" Padding="8,3" Margin="0,0,6,0"/>
                                     <Button Content="🎲 1 000 слов" Click="BtnGenText1000_Click" Padding="8,3" Margin="0,0,6,0"/>
                                     <Button Content="🎲 2 000 слов" Click="BtnGenText2000_Click" Padding="8,3" Margin="0,0,6,0"/>
-                                    <Button Content="🎲 5 000 слов" Click="BtnGenText5000_Click" Padding="8,3"/>
+                                    <Button Content="🎲 5 000 слов" Click="BtnGenText5000_Click" Padding="8,3" Margin="0,0,6,0"/>
+                                    <Button Content="🎲 10 000 слов" Click="BtnGenText10000_Click" Padding="8,3"/>
                                 </StackPanel>
                             </DockPanel>
 
@@ -846,7 +847,7 @@
                                     <StackPanel>
                                         <TextBlock Text="Эксперименты: QuickSort vs MSD Radix Sort" 
                                                    FontWeight="Bold" FontSize="13" Foreground="{DynamicResource TextPrimaryBrush}"/>
-                                        <TextBlock Text="Замеры времени на текстах разной длины (100, 500, 1000, 2000, 5000 слов)" 
+                                        <TextBlock Text="Замеры времени на текстах разной длины (от 100 до 2 000 000 слов)" 
                                                    FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}"/>
                                     </StackPanel>
 

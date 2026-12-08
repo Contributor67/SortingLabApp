@@ -202,6 +202,27 @@ namespace SortingLabApp
             var aliceEntry = freqs.FirstOrDefault(f => f.Word == "alice");
             AssertTrue(aliceEntry != null && aliceEntry.Count == 3, $"Слово 'alice' встретилось 3 раза (факт: {aliceEntry?.Count})");
 
+            // 5. Проверка реального времени бенчмарка до 2 000 000 слов (словарь из нескольких тысяч слов)
+            Console.WriteLine($"[INFO] Размер словаря TextGenerator: {TextGenerator.DictionarySize:N0} уникальных слов");
+            int[] sizes = { 1000, 10000, 100000, 500000, 1000000, 2000000 };
+            foreach (int sz in sizes)
+            {
+                string txt = TextGenerator.GenerateText(sz);
+                string[] t = txt.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                var q = (string[])t.Clone();
+                var r = (string[])t.Clone();
+                var sw = System.Diagnostics.Stopwatch.StartNew();
+                StringQuickSort.Sort(q);
+                sw.Stop();
+                double qMs = sw.Elapsed.TotalMilliseconds;
+                sw.Restart();
+                MsdRadixSort.Sort(r);
+                sw.Stop();
+                double rMs = sw.Elapsed.TotalMilliseconds;
+                AssertEqual(q, r, $"Bench_{sz}");
+                Console.WriteLine($"[BENCH] N={sz,7} | QuickSort={qMs,8:F2} ms | MsdRadixSort={rMs,8:F2} ms | Faster={(rMs < qMs ? "MSD RadixSort" : "QuickSort")}");
+            }
+
             Console.WriteLine("[OK] StringQuickSort, MsdRadixSort (ASCII + кириллица) и частотный анализ работают с высокой точностью.");
         }
 
